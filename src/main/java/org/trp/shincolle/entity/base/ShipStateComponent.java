@@ -34,7 +34,9 @@ public class ShipStateComponent {
     }
 
     public void setLevel(int level) {
-        this.syncher.setData(SHIP_LEVEL, Mth.clamp(level, 1, 150));
+        int clamped = Mth.clamp(level, 1, 150);
+        this.syncher.setData(SHIP_LEVEL, clamped);
+        this.legacyState.setInt(this.legacyState.stateMinor, STATE_MINOR_AFFECTION_LEGACY, clamped);
     }
 
     public int getExp() {
@@ -43,6 +45,16 @@ public class ShipStateComponent {
 
     public void setExp(int exp) {
         this.syncher.setData(SHIP_EXP, Math.max(0, exp));
+    }
+
+    public int getKills() {
+        return this.syncher.getData(SHIP_KILLS);
+    }
+
+    public void setKills(int kills) {
+        int val = Math.max(0, kills);
+        this.syncher.setData(SHIP_KILLS, val);
+        this.legacyState.setInt(this.legacyState.stateMinor, STATE_MINOR_KILLS, val);
     }
 
     public int getAmmoLight() {

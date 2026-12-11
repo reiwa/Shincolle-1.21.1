@@ -10,9 +10,12 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.PathType;
+import org.trp.shincolle.Config;
+import org.trp.shincolle.entity.IShipSummonAttack;
 import org.trp.shincolle.entity.base.path.ShipLegacyNavigation;
 import org.trp.shincolle.entity.base.path.ShipMoveControl;
 import org.trp.shincolle.init.ModSounds;
+import org.trp.shincolle.utility.CombatHelper;
 
 import javax.annotation.Nullable;
 import java.util.UUID;
@@ -27,6 +30,7 @@ public abstract class EntitySummonBase extends EntityShincolleSimpleMob {
     protected int numAmmoLight;
     protected int numAmmoHeavy;
     protected float attackRangeSq;
+    protected int maxAttackDelay = 20;
 
     protected EntitySummonBase(EntityType<? extends TamableAnimal> type, Level level) {
         super(type, level);
@@ -54,22 +58,34 @@ public abstract class EntitySummonBase extends EntityShincolleSimpleMob {
             return;
         }
         EntityShipBase carrier = getCarrier();
-        float damage = 4.0F;
-        if (carrier != null) {
-            damage = Math.max(2.0F, carrier.getLegacyShipStats().getFirepower() * 0.35F);
+        if (this.numAmmoLight > 0) {
+            this.numAmmoLight--;
         }
-        
-        boolean hurt = target.hurt(this.damageSources().mobAttack(this), damage);
+
+        float damage = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE);
+        if (damage <= 0.0F && carrier != null) {
+            damage = Math.max(2.0F, carrier.getLegacyShipStats().getFirepower());
+        }
+        if (carrier != null) {
+            damage = CombatHelper.applyCombatRateToDamage(carrier, true, this.distanceTo(target), damage);
+        }
+
+        boolean hurt = target.hurt(this.damageSources().mobProjectile(this, carrier != null ? carrier : this), damage);
         if (hurt && carrier != null) {
             carrier.applyAttackEffects(target);
+            carrier.tryFlareTarget(target);
         }
-        
+
         serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, target.getX(), target.getY() + target.getBbHeight() * 0.5D, target.getZ(), 8, 0.2D, 0.2D, 0.2D, 0.1D);
         this.playSound(ModSounds.SHIP_FIRELIGHT.get(), 1.0F, 1.0F);
     }
 
     public float getAttackRangeSq() {
         return this.attackRangeSq;
+    }
+
+    public int getMaxAttackDelay() {
+        return Math.max(10, this.maxAttackDelay);
     }
 
     private static class SummonAttackGoal extends net.minecraft.world.entity.ai.goal.Goal {
@@ -84,7 +100,7 @@ public abstract class EntitySummonBase extends EntityShincolleSimpleMob {
         @Override
         public boolean canUse() {
             LivingEntity target = mob.getTarget();
-            return target != null && target.isAlive();
+            return target != null && target.isAlive() && (mob.numAmmoLight > 0 || mob.numAmmoHeavy > 0);
         }
 
         @Override
@@ -101,7 +117,7 @@ public abstract class EntitySummonBase extends EntityShincolleSimpleMob {
                 mob.getNavigation().stop();
                 if (this.attackDelay <= 0) {
                     mob.performAttack(target);
-                    this.attackDelay = 20;
+                    this.attackDelay = mob.getMaxAttackDelay();
                 }
             }
 
@@ -157,18 +173,35 @@ public abstract class EntitySummonBase extends EntityShincolleSimpleMob {
         this.setOwnerUUID(carrier.getOwnerUUID());
         this.setTame(true, false);
 
-        float maxHealth = 10.0f + carrier.getLegacyShipStats().getMaxHealth() * 0.2f;
+        LegacyShipStats stats = carrier.getLegacyShipStats();
+        float maxHealth = carrier.getLevel() + stats.getMaxHealth() * 0.2f;
         this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(maxHealth);
         this.setHealth(maxHealth);
 
-        float speed = 0.25f + carrier.getLegacyShipStats().getMoveSpeed() * 0.1f;
+        float speed = 0.4f + stats.getMoveSpeed() * 0.2f;
         this.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(speed);
 
-        float damage = Math.max(2.0f, carrier.getLegacyShipStats().getFirepower() * 0.5f);
+        float damage = Math.max(2.0f, stats.getFirepower());
         this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(damage);
-        this.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(32.0D);
+        if (this.getAttribute(Attributes.ARMOR) != null) {
+            this.getAttribute(Attributes.ARMOR).setBaseValue(stats.getArmor() * 0.5f * 20.0f);
+        }
+        if (this.getAttribute(Attributes.KNOCKBACK_RESISTANCE) != null) {
+            this.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0.5D);
+        }
+        this.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(64.0D);
 
-        this.attackRangeSq = 16.0f * 16.0f;
+        float range = Math.max(2.0f, stats.getAttackRange() + 1.0f);
+        this.attackRangeSq = range * range;
+
+        float attackSpeed = Math.max(0.1f, stats.getReloadSpeed() * 0.75f - 0.25f);
+        int baseSpeed = (Config.baseAttackSpeed != null && Config.baseAttackSpeed.length > 1)
+                ? Config.baseAttackSpeed[1]
+                : 40;
+        int fixedDelay = (Config.fixedAttackDelay != null && Config.fixedAttackDelay.length > 1)
+                ? Config.fixedAttackDelay[1]
+                : 0;
+        this.maxAttackDelay = Math.max(10, (int) (baseSpeed / attackSpeed) + fixedDelay);
 
         if (target instanceof LivingEntity livingTarget) {
             this.setTarget(livingTarget);
@@ -188,6 +221,7 @@ public abstract class EntitySummonBase extends EntityShincolleSimpleMob {
         compound.putInt("NumAmmoLight", this.numAmmoLight);
         compound.putInt("NumAmmoHeavy", this.numAmmoHeavy);
         compound.putFloat("AttackRangeSq", this.attackRangeSq);
+        compound.putInt("MaxAttackDelay", this.maxAttackDelay);
     }
 
     @Override
@@ -199,6 +233,9 @@ public abstract class EntitySummonBase extends EntityShincolleSimpleMob {
         this.numAmmoLight = compound.getInt("NumAmmoLight");
         this.numAmmoHeavy = compound.getInt("NumAmmoHeavy");
         this.attackRangeSq = compound.getFloat("AttackRangeSq");
+        if (compound.contains("MaxAttackDelay")) {
+            this.maxAttackDelay = Math.max(10, compound.getInt("MaxAttackDelay"));
+        }
     }
 
     @Override
@@ -219,6 +256,7 @@ public abstract class EntitySummonBase extends EntityShincolleSimpleMob {
         }
 
         if (checkReturnToCarrier(carrier)) {
+            this.setTarget(null);
             handleReturnToCarrier(carrier);
             return;
         }
@@ -265,11 +303,17 @@ public abstract class EntitySummonBase extends EntityShincolleSimpleMob {
     }
 
     protected void returnSummonResources(EntityShipBase carrier) {
-
+        int remainAmmo = Math.max(0, this.numAmmoLight - 2);
+        if (remainAmmo > 0) {
+            carrier.setAmmoLight(carrier.getAmmoLight() + remainAmmo);
+        }
+        if (carrier instanceof IShipSummonAttack summonShip) {
+            summonShip.setNumServant(summonShip.getNumServant() + 1);
+        }
     }
 
     @Nullable
-    protected EntityShipBase getCarrier() {
+    public EntityShipBase getCarrier() {
         if (this.carrierId == null || !(this.level() instanceof ServerLevel serverLevel)) {
             return null;
         }
