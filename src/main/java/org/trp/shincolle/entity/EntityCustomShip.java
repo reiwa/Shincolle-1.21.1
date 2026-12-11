@@ -67,13 +67,9 @@ public class EntityCustomShip extends EntityShipBase {
     @Override
     public void tick() {
         super.tick();
-        String id = getCustomShipId();
-        if (!id.isEmpty()) {
-            boolean missing = !CustomShipRegistry.hasShip(id);
-            if (!missing && this.level().isClientSide()) {
-                missing = !CustomShipRegistry.hasBakedModel(id);
-            }
-            if (missing) {
+        if (!this.level().isClientSide()) {
+            String id = getCustomShipId();
+            if (!id.isEmpty() && !CustomShipRegistry.hasShip(id)) {
                 this.discard();
             }
         }
@@ -87,7 +83,6 @@ public class EntityCustomShip extends EntityShipBase {
 
         CustomShipConfig config = CustomShipRegistry.getConfig(id);
         if (config == null) {
-            this.discard();
             return;
         }
 

@@ -26,7 +26,6 @@ public class CustomShipRenderer extends GeoEntityRenderer<EntityCustomShipGeo> {
     public void render(EntityCustomShipGeo entity, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
         String id = entity.getCustomShipId();
         if (id.isEmpty() || !org.trp.shincolle.custom.CustomShipRegistry.hasShip(id) || org.trp.shincolle.custom.CustomShipGeoData.getBakedModel(id) == null) {
-            entity.discard();
             return;
         }
         super.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
