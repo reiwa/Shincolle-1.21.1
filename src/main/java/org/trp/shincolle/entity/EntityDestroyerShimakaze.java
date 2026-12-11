@@ -124,8 +124,6 @@ public class EntityDestroyerShimakaze extends EntityShipBase implements IShipSum
         this.setFuel(this.getFuel() - org.trp.shincolle.Config.fuelConsumeActionLight * 4);
         this.decrMorale(1);
         this.setCombatTick(this.tickCount);
-        this.setAttackTick(100);
-        this.applyEmotesReaction(3);
         this.tryFlareTarget(target);
         this.setAttackTick(100);
         this.applyEmotesReaction(3);

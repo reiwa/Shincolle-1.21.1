@@ -78,10 +78,6 @@ public abstract class EntitySummonBase extends EntityShincolleSimpleMob {
 
         serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, target.getX(), target.getY() + target.getBbHeight() * 0.5D, target.getZ(), 8, 0.2D, 0.2D, 0.2D, 0.1D);
         this.playSound(ModSounds.SHIP_FIRELIGHT.get(), 1.0F, 1.0F);
-
-        if (this.numAmmoLight <= 0 && this.numAmmoHeavy <= 0) {
-            this.discard();
-        }
     }
 
     public float getAttackRangeSq() {

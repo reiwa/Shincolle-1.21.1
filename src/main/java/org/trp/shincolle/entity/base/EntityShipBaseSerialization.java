@@ -155,7 +155,6 @@ final class EntityShipBaseSerialization {
                 );
         }
 
-        this.ship.setLevel(compound.getInt("ShipLevel"));
         this.ship.setExp(compound.getInt("ShipExp"));
         this.ship.setAmmoLight(compound.getInt("AmmoLight"));
         this.ship.setAmmoHeavy(compound.getInt("AmmoHeavy"));
@@ -226,6 +225,10 @@ final class EntityShipBaseSerialization {
             );
         }
 
+        int level = compound.contains("ShipLevel")
+            ? compound.getInt("ShipLevel")
+            : legacyState.getInt(legacyState.stateMinor, EntityShipBase.STATE_MINOR_AFFECTION_LEGACY);
+        this.ship.setLevel(level);
         int kills = compound.contains("ShipKills")
             ? compound.getInt("ShipKills")
             : legacyState.getInt(legacyState.stateMinor, EntityShipBase.STATE_MINOR_KILLS);

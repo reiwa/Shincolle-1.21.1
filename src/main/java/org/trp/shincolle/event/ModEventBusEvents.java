@@ -459,7 +459,7 @@ public class ModEventBusEvents {
             return;
         }
         EntityShipBase killerShip = resolveKillerShip(event.getSource());
-        if (killerShip != null && killerShip != target) {
+        if (killerShip != null && !isAlliedKillTarget(killerShip, target)) {
             killerShip.addKills();
             if (event.getSource().getEntity() == killerShip) {
                 killerShip.addMorale(2);
@@ -485,10 +485,6 @@ public class ModEventBusEvents {
         Entity sourceEntity = resolveKillerShip(event.getSource());
         if (sourceEntity instanceof EntityShipBase ship) {
             ship.addShipExp(Config.shipExpGainKill);
-            // handled above
-        } else if (false) {
-            // handled above
-            // handled above
         }
 
         float dropRate = Math.max(0.0F, Config.dropGrudge);
@@ -513,6 +509,27 @@ public class ModEventBusEvents {
             return ship.isHostileShipMob();
         }
         return entity instanceof Enemy || entity instanceof Slime || entity instanceof AbstractGolem;
+    }
+
+    private static boolean isAlliedKillTarget(EntityShipBase killerShip, Entity target) {
+        if (target == killerShip || killerShip.isAlliedTo(target)) {
+            return true;
+        }
+        java.util.UUID killerOwner = killerShip.getOwnerUUID();
+        if (killerOwner != null) {
+            if (killerOwner.equals(target.getUUID())) {
+                return true;
+            }
+            if (target instanceof net.minecraft.world.entity.OwnableEntity ownable
+                    && killerOwner.equals(ownable.getOwnerUUID())) {
+                return true;
+            }
+        }
+        EntityShipBase targetOwnerShip = resolveShipFromEntity(target);
+        if (targetOwnerShip != null && targetOwnerShip != target) {
+            return isAlliedKillTarget(killerShip, targetOwnerShip);
+        }
+        return false;
     }
 
     private static EntityShipBase resolveKillerShip(net.minecraft.world.damagesource.DamageSource source) {
