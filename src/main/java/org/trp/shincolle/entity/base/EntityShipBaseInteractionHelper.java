@@ -264,8 +264,9 @@ public class EntityShipBaseInteractionHelper {
             FoodProperties food = stack.getFoodProperties(player);
             if (food != null && food.nutrition() > 0) {
                 float fv = food.nutrition();
-                float sv = food.saturation();
+                float sv = food.saturation() / (fv * 2.0F);
                 if (fv < 1.0F) fv = 1.0F;
+                if (sv <= 0.0F) sv = 0.1F;
                 int grudgeValue = (int) ((fv +
                         this.ship.getRandom().nextInt((int) fv + 5)) *
                     sv *
@@ -275,7 +276,15 @@ public class EntityShipBaseInteractionHelper {
                 this.ship.setFuel(this.ship.getFuel() + gain);
                 this.ship.addMorale(grudgeValue);
                 if (!player.getAbilities().instabuild) {
+                    ItemStack remainder = food.usingConvertsTo().map(ItemStack::copy).orElse(ItemStack.EMPTY);
                     stack.shrink(1);
+                    if (!remainder.isEmpty()) {
+                        if (stack.isEmpty()) {
+                            player.setItemInHand(hand, remainder);
+                        } else if (!player.getInventory().add(remainder)) {
+                            player.drop(remainder, false);
+                        }
+                    }
                 }
                 this.ship.suppliesHelper.checkAndPlayFeedSound();
                 this.ship.setEmotionPrimary(EntityShipBase.EMOTION_HAPPY);

@@ -22,6 +22,12 @@ public final class EntityShipData {
             EntityDataSerializers.INT
         );
 
+    public static final EntityDataAccessor<Integer> SHIP_KILLS =
+        SynchedEntityData.defineId(
+            EntityShipBase.class,
+            EntityDataSerializers.INT
+        );
+
     public static final EntityDataAccessor<Integer> FACE_ID =
         SynchedEntityData.defineId(
             EntityShipBase.class,

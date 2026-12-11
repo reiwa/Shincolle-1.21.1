@@ -16,6 +16,7 @@ final class EntityShipBaseSerialization {
     static void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(SHIP_LEVEL, 1);
         builder.define(SHIP_EXP, 0);
+        builder.define(SHIP_KILLS, 0);
         builder.define(FACE_ID, 0);
         builder.define(MOUTH_ID, 0);
         builder.define(
@@ -69,6 +70,7 @@ final class EntityShipBaseSerialization {
 
         compound.putInt("ShipLevel", this.ship.getLevel());
         compound.putInt("ShipExp", this.ship.getExp());
+        compound.putInt("ShipKills", this.ship.getKills());
         compound.putInt("AmmoLight", this.ship.getAmmoLight());
         compound.putInt("AmmoHeavy", this.ship.getAmmoHeavy());
         compound.putInt("AircraftLight", this.ship.getNumAircraftLight());
@@ -224,6 +226,10 @@ final class EntityShipBaseSerialization {
             );
         }
 
+        int kills = compound.contains("ShipKills")
+            ? compound.getInt("ShipKills")
+            : legacyState.getInt(legacyState.stateMinor, EntityShipBase.STATE_MINOR_KILLS);
+        this.ship.setKills(kills);
         int fuel = compound.contains("Fuel")
             ? compound.getInt("Fuel")
             : legacyState.getInt(legacyState.stateMinor, 6);

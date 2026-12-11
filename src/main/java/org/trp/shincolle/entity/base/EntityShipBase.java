@@ -125,6 +125,7 @@ public abstract class EntityShipBase extends TamableAnimal implements IShipRende
     static final String TAG_SPAWN_EGG_NO_EXP = "ShincolleSpawnEggNoExpCost";
 
     public static final int STATE_MINOR_AFFECTION_LEGACY = 0;
+    public static final int STATE_MINOR_KILLS = 1;
     public static final int STATE_MINOR_FUEL = 6;
     public static final int STATE_MINOR_AIRCRAFT_LIGHT = 7;
     public static final int STATE_MINOR_AIRCRAFT_HEAVY = 8;
@@ -393,6 +394,18 @@ public abstract class EntityShipBase extends TamableAnimal implements IShipRende
 
     public void setExp(int exp) {
         this.stateComponent.setExp(exp);
+    }
+
+    public int getKills() {
+        return this.stateComponent.getKills();
+    }
+
+    public void setKills(int kills) {
+        this.stateComponent.setKills(kills);
+    }
+
+    public void addKills() {
+        this.setKills(this.getKills() + 1);
     }
 
     public int getMaxShipLevel() {

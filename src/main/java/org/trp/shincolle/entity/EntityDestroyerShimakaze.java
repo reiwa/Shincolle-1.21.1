@@ -119,6 +119,14 @@ public class EntityDestroyerShimakaze extends EntityShipBase implements IShipSum
         }
 
         this.numRensouhou--;
+        int expLight = (org.trp.shincolle.Config.expGain != null && org.trp.shincolle.Config.expGain.length > 1) ? org.trp.shincolle.Config.expGain[1] : 8;
+        this.addShipExp(expLight * 2);
+        this.setFuel(this.getFuel() - org.trp.shincolle.Config.fuelConsumeActionLight * 4);
+        this.decrMorale(1);
+        this.setCombatTick(this.tickCount);
+        this.setAttackTick(100);
+        this.applyEmotesReaction(3);
+        this.tryFlareTarget(target);
         this.setAttackTick(100);
         this.applyEmotesReaction(3);
 

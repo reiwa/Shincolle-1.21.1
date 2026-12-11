@@ -19,6 +19,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -452,6 +453,21 @@ public class ModEventBusEvents {
 
 
     @SubscribeEvent
+    public static void onLivingDeath(LivingDeathEvent event) {
+        Entity target = event.getEntity();
+        if (target == null || target.level().isClientSide) {
+            return;
+        }
+        EntityShipBase killerShip = resolveKillerShip(event.getSource());
+        if (killerShip != null && killerShip != target) {
+            killerShip.addKills();
+            if (event.getSource().getEntity() == killerShip) {
+                killerShip.addMorale(2);
+            }
+        }
+    }
+
+    @SubscribeEvent
     public static void onHostileEntityDropsGrudge(LivingDropsEvent event) {
         Entity target = event.getEntity();
         if (target.level().isClientSide) {
@@ -466,10 +482,13 @@ public class ModEventBusEvents {
             return;
         }
 
-        Entity sourceEntity = event.getSource().getEntity();
+        Entity sourceEntity = resolveKillerShip(event.getSource());
         if (sourceEntity instanceof EntityShipBase ship) {
             ship.addShipExp(Config.shipExpGainKill);
-            ship.addMorale(2);
+            // handled above
+        } else if (false) {
+            // handled above
+            // handled above
         }
 
         float dropRate = Math.max(0.0F, Config.dropGrudge);
@@ -494,6 +513,42 @@ public class ModEventBusEvents {
             return ship.isHostileShipMob();
         }
         return entity instanceof Enemy || entity instanceof Slime || entity instanceof AbstractGolem;
+    }
+
+    private static EntityShipBase resolveKillerShip(net.minecraft.world.damagesource.DamageSource source) {
+        if (source == null) {
+            return null;
+        }
+        EntityShipBase ship = resolveShipFromEntity(source.getEntity());
+        if (ship != null) {
+            return ship;
+        }
+        return resolveShipFromEntity(source.getDirectEntity());
+    }
+
+    private static EntityShipBase resolveShipFromEntity(Entity entity) {
+        if (entity == null) {
+            return null;
+        }
+        if (entity instanceof EntityShipBase ship) {
+            return ship;
+        }
+        if (entity instanceof org.trp.shincolle.entity.base.EntitySummonBase summon) {
+            return summon.getCarrier();
+        }
+        if (entity instanceof EntityAircraftBase aircraft) {
+            return aircraft.getCarrier();
+        }
+        if (entity instanceof org.trp.shincolle.entity.base.EntityMountBase mount) {
+            return mount.getHost();
+        }
+        if (entity instanceof org.trp.shincolle.entity.projectile.EntityAbyssMissile missile) {
+            return resolveShipFromEntity(missile.getOwnerEntity());
+        }
+        if (entity instanceof org.trp.shincolle.entity.projectile.EntityProjectileBeam beam) {
+            return resolveShipFromEntity(beam.getOwnerEntity());
+        }
+        return null;
     }
 
     private static ItemStack getPointerStack(Player player) {
