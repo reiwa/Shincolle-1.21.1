@@ -1,4 +1,4 @@
-## v0.9.5(2026/09/ JST)
+## v0.9.5(2026/12/11 JST)
 - Added a feature to create custom ship girl
 - Fixed behavior related to NorthernHime
 - Fixed status of summon entity
